@@ -33,7 +33,6 @@ python diagram.py            # diagram benda bebas
 python run_all.py            # menghasilkan ulang seluruh isi output/ (+/- 10 detik)
 python -m pytest -q          # 6 uji
 ```
-Hasil bersifat deterministik (seed Monte Carlo tetap di `instrumen.py`).
 
 ## Mengubah parameter
 Ubah `config.json` lalu jalankan ulang `run_all.py`. Contoh: `benda.k` (bentuk), `bidang.theta_deg`,
@@ -43,10 +42,6 @@ import rotasi as ro
 p = ro.params_dari_config(ro.muat_config("config.json"), theta_deg=35, k=1.0)
 h = ro.simulasi(p); print(h["t_L"])
 ```
-
-## Asumsi yang HARUS diganti dengan data sendiri
-mu_s, mu_k, dimensi benda, spesifikasi encoder dan sensor jarak pada `config.json` berstatus ASUMSI orde besar
-(lihat `sumber_parameter`). Ukur ulang di laboratorium, lalu perbarui nilainya.
 
 ## Batas keberlakuan model
 Benda tegar; bidang miring datar dan kaku; tanpa hambatan guling; hambatan udara kuadratik dengan Cd tetap;

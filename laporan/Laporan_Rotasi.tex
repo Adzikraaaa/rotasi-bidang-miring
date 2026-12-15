@@ -1,0 +1,325 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{fig/}}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\contentsname}{Daftar Isi}
+\emergencystretch=3em
+\hbadness=10000
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\tL}{t_L}
+\newcommand{\thc}{\theta_c}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{\textbf{Menggelinding atau Selip?}\\[2pt]\large Dinamika Rotasi Benda pada Bidang Miring dan Rantai Ukur Encoder}
+\author{Adzikra Maulana Fabiano Ramadhan (2042251069)\\ Rafli Hilmi Effendy (2042251103)}
+\date{Laporan Studi Kasus Terbuka dan Simulasi Python\\ Fisika Terapan, Teknik Instrumentasi, ITS}
+
+\begin{document}
+\maketitle
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Catatan sebelum dikumpulkan.}
+(1) Nilai $\mu_s$, $\mu_k$, dimensi benda, serta spesifikasi encoder dan sensor jarak berstatus \emph{asumsi orde besar} (Bagian~\ref{sec:param}); ganti dengan hasil ukur kelompok.
+(2) Baca sendiri ketiga artikel jurnal dan pastikan setiap klaim sitasi sesuai isinya.
+(3) Pembagian kerja pada Bagian~\ref{sec:indiv} hanya usulan.}}
+
+%=====================================================================
+\section{Rumusan Kasus dan Sumber}
+\subsection{Kasus}
+Di laboratorium instrumentasi, sebuah silinder aluminium pejal (jari-jari $R=25$~mm, panjang 100~mm) dilepas dari diam pada bidang miring sepanjang $L=1{,}00$~m. Praktikum seperti ini lazim dipakai untuk mengukur percepatan dan koefisien gesek, tetapi hasilnya hanya sahih jika benda menggelinding tanpa slip. Bila sudut terlalu besar atau gesekan terlalu kecil, benda selip dan rumus percepatan menggelinding tidak berlaku lagi.
+
+\subsection{Pertanyaan terukur}
+\begin{enumerate}[nosep]
+\item Pada sudut kritis $\thc$ berapa benda berhenti menggelinding murni dan mulai selip, dan bagaimana $\thc$ bergantung pada faktor bentuk $k=I/(MR^2)$ dan $\mu_s$?
+\item Berapa selisih waktu tempuh ($L=1$~m) antarbentuk benda pada sudut tetap, dan berapa fraksi energi potensial yang terdisipasi bila terjadi selip?
+\item Dengan rotary encoder 1000~P/R (kuadratur $\times4$) dan sensor jarak, berapa ketidakpastian relatif percepatan terukur, dan berapa rasio selip minimum yang dapat dideteksi?
+\end{enumerate}
+
+\subsection{Asal parameter}\label{sec:param}
+\begin{longtable}{P{3.3cm}P{4.3cm}P{7.2cm}}
+\toprule
+\textbf{Parameter} & \textbf{Nilai} & \textbf{Asal / status}\\\midrule\endhead
+$g$ & 9,80665~m/s$^2$ & Gravitasi standar (CGPM 1901), konstanta\\
+$k$ & 1 (gelang), 1/2 (silinder), 2/5 (bola), 2/3 (kulit bola) & Momen inersia benda homogen; Modul [M] \S1.4--1.8 (periksa nomor halaman cetak); juga dipakai [1], [4]\\
+$\rho_{\mathrm{Al}}$, $R$, panjang & 2700~kg/m$^3$; 25~mm; 100~mm $\Rightarrow M=0{,}530$~kg & \textbf{Asumsi} desain benda uji; ganti dengan hasil timbang dan kaliper\\
+$\mu_s$, $\mu_k$ & 0,30; 0,27 ($\mu_k=0{,}9\,\mu_s$) & \textbf{Asumsi} orde besar logam--kayu/akrilik; ukur ulang (mis.\ sudut slip). Cross [1] mengukur $\mu$ secara independen dari percepatan\\
+$c$ (hambatan udara) & 0,003~kg/m & $c=\tfrac12\rho C_d A$ dengan $\rho_{\text{udara}}=1{,}2$~kg/m$^3$, $C_d=1{,}0$ (asumsi), $A=2R\cdot$panjang\\
+Encoder & 1000~P/R, $\times4$, respons maks.\ 100~kHz & \textbf{Asumsi} kelas encoder umum (mis.\ keluarga Omron E6B2-C); verifikasi pada datasheet\\
+Sensor jarak & resolusi 0,1~mm, $\sigma=0{,}1$~mm & \textbf{Asumsi} sensor laser/ultrasonik laboratorium\\
+$u(R)$, $u(\theta)$ & 0,03~mm; $0{,}1^\circ$ & \textbf{Asumsi} kaliper digital dan inklinometer digital\\
+\bottomrule
+\end{longtable}
+
+\subsection{Sumber}
+Sumber jurnal: [1], [2], [3]. Sumber pendukung: [4], [5], [M]. Daftar lengkap ada di akhir laporan.
+
+%=====================================================================
+\section{Model Fisika dan Penurunan}
+\subsection{Asumsi dan sumbu}
+Benda tegar homogen, bidang miring datar dan kaku, gerak bidang (tanpa gerak lateral), tanpa hambatan guling, $\mu_s$ dan $\mu_k$ konstan, hambatan udara kuadratik. Sumbu $x$ searah lereng ke bawah (positif), $\omega$ positif adalah putaran yang menyertai menggelinding ke bawah, gaya gesek $f$ positif bila searah naik lereng. Kecepatan selip titik kontak $u=v-R\omega$. Gambar~\ref{fig:fbd} memuat diagram benda bebas.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{fig0_diagram_benda_bebas.png}
+\caption{Diagram benda bebas silinder pada bidang miring.}\label{fig:fbd}
+\end{figure}
+
+\subsection{Persamaan gerak}
+\begin{align}
+M a &= Mg\sin\theta - f - c|v|v &&\text{(translasi sepanjang lereng)}\\
+I\alpha &= fR,\qquad I=kMR^2 &&\text{(rotasi terhadap pusat massa)}\\
+N &= Mg\cos\theta &&\text{(tegak lurus lereng)}
+\end{align}
+
+\subsection{Rezim menggelinding tanpa slip ($u=0$)}
+Kendala $v=R\omega$ memberi $a=R\alpha$. Dari persamaan rotasi, $f=I\alpha/R=kMa$. Substitusi ke persamaan translasi (tanpa udara):
+\[
+Mg\sin\theta-kMa=Ma\;\Rightarrow\; \boxed{a=\frac{g\sin\theta}{1+k}},\qquad \boxed{f=\frac{k}{1+k}\,Mg\sin\theta}.
+\]
+Satuan: $a$ dalam m/s$^2$, $f$ dalam N. Percepatan tidak bergantung pada $M$ dan $R$. Syarat tanpa slip adalah $f\le\mu_s N=\mu_s Mg\cos\theta$, yaitu
+\[
+\boxed{\mu_s\ge\frac{k}{1+k}\tan\theta},\qquad \thc=\arctan\!\left[\frac{\mu_s(1+k)}{k}\right].
+\]
+Untuk bola pejal ($k=2/5$) syarat ini menjadi $\mu_s\ge\tfrac27\tan\theta$, sesuai penurunan pada [5]. Dari sisi energi, $Mgh=\tfrac12Mv^2+\tfrac12I\omega^2=\tfrac12Mv^2(1+k)$, sehingga $v^2=2gh/(1+k)$, konsisten dengan $a$ di atas.
+
+\subsection{Rezim selip ($u\neq0$)}
+Gesekan kinetik melawan arah $u$: $f=\operatorname{sgn}(u)\,\mu_k Mg\cos\theta$. Maka
+\[
+a=g(\sin\theta-\mu_k\cos\theta)\;(\text{tidak bergantung pada }k),\qquad R\alpha=\frac{\mu_k g\cos\theta}{k},\qquad s=1-\frac{R\alpha}{a}.
+\]
+Disipasi energi gesekan kinetik: $W_f=\int f|u|\,dt$. Bila ada hambatan udara, $M(1+k)\,\dot v=Mg\sin\theta-cv^2$ dengan solusi
+\[
+v=v_\infty\tanh(qt),\quad x=\frac{M(1+k)}{c}\ln\cosh(qt),\quad v_\infty=\sqrt{\frac{Mg\sin\theta}{c}},\quad q=\frac{\sqrt{Mg\sin\theta\cdot c}}{M(1+k)}.
+\]
+
+\subsection{Domain keberlakuan}
+Berlaku untuk benda tegar pada bidang kaku, $\mu$ konstan, bilangan Reynolds moderat ($C_d$ tetap), tanpa deformasi kontak. Hambatan guling, pantulan, dan variasi $\mu$ terhadap kecepatan tidak dimodelkan.
+
+%=====================================================================
+\section{Python dan Keterulangan Hasil}
+Program dikemas dalam \texttt{Rotasi\_Kelompok\_Adzikra\_Rafli.zip}.
+\begin{center}\small
+\begin{tabular}{P{3.2cm}P{11cm}}
+\toprule \textbf{Berkas} & \textbf{Fungsi}\\\midrule
+\texttt{rotasi.py} & Model, integrator RK4/Euler dengan pergantian mode menggelinding/selip dan deteksi kejadian (bisection), pembanding analitik\\
+\texttt{instrumen.py} & Model encoder $\times4$, sensor jarak, Monte Carlo, deteksi selip\\
+\texttt{run\_all.py} & Verifikasi, eksperimen, grafik, CSV, \texttt{ringkasan.json}\\
+\texttt{config.json} & Semua parameter beserta asal parameter\\
+\texttt{diagram.py} & Diagram benda bebas\\
+\texttt{test\_rotasi.py} & 6 uji otomatis (pytest), semuanya lulus\\
+\texttt{README.md} & Cara menjalankan dari nol\\\bottomrule
+\end{tabular}
+\end{center}
+Cara menjalankan: \texttt{pip install -r requirements.txt}, lalu \texttt{python diagram.py}, \texttt{python run\_all.py} ($\pm10$ detik), dan \texttt{python -m pytest -q}. Parameter diubah di \texttt{config.json} tanpa menyentuh kode. Hasil deterministik karena seed Monte Carlo tetap.
+
+%=====================================================================
+\section{Verifikasi dan Batas Validasi}
+Seluruh angka berasal dari \texttt{output/ringkasan.json}.
+\begin{longtable}{P{3.6cm}P{3.8cm}P{7.2cm}}
+\toprule \textbf{Uji} & \textbf{Pembanding} & \textbf{Hasil}\\\midrule\endhead
+V1 Menggelinding ideal ($c=0$), $\theta=20^\circ$ & $a=g\sin\theta/(1+k)\Rightarrow \tL=0{,}94575$~s & Galat relatif $\tL$ = $4{,}1\times10^{-15}$\\
+V2 Dengan hambatan udara & Solusi $\tanh$ (Bag.~2.4) & Galat relatif $\tL$ = $1{,}1\times10^{-14}$; galat $x$ maks.\ $4{,}4\times10^{-14}$~m. Hambatan udara memperlambat $\tL$ hanya 0,063\,\%\\
+V3 Konvergensi $\Delta t$ ($c$ diperbesar 100$\times$ agar galat diskretisasi terukur) & Solusi $\tanh$, $x$ pada $t=1$~s & Euler orde $\approx1{,}02$--$1{,}06$; RK4 orde 3,07 $\to$ 3,69 $\to$ 3,87. Pada $\Delta t=0{,}025$~s: galat Euler $1{,}8\times10^{-2}$~m, RK4 $1{,}5\times10^{-9}$~m\\
+V4 Neraca energi (menggelinding; selip $50^\circ$; selip dengan $\omega_0=-60$~rad/s, $30^\circ$) & $Mgx\sin\theta+KE_0-KE-W_{\text{udara}}-W_{\text{gesek}}=0$ & Residu relatif $\le3{,}7\times10^{-15}$. Disipasi gesek 0,373~J (selip $50^\circ$) dan 0,691~J (kasus $\omega_0$)\\
+V5 Selip dari diam, $\theta=50^\circ$, $c=0$ & $a=g(\sin\theta-\mu_k\cos\theta)$ & $a=5{,}8104$~m/s$^2$, $R\alpha=3{,}4039$~m/s$^2$, galat relatif $\approx9\times10^{-15}$\\
+V5b Sudut kritis (bisection pada simulator) & $\thc=\arctan[\mu_s(1+k)/k]$ & Gelang $30{,}96^\circ$, silinder $41{,}99^\circ$, bola $46{,}40^\circ$; selisih $<10^{-10}$ derajat\\
+V6 Pembanding independen: gesek teregularisasi $f=\mu_kN\tanh(u/\varepsilon)$ tanpa kendala, solver Radau (scipy) & $\tL$ formulasi kendala & $\varepsilon=10^{-2},10^{-3},10^{-4}$: galat relatif $7{,}6\times10^{-4}$; $7{,}6\times10^{-5}$; $7{,}6\times10^{-6}$ (menggelinding) dan $7{,}2\times10^{-4}$; $7{,}2\times10^{-5}$; $7{,}2\times10^{-6}$ (selip). Galat turun $\propto\varepsilon$\\
+\bottomrule
+\end{longtable}
+
+Tafsiran galat:
+\begin{itemize}[nosep]
+\item Galat V1, V2, V4, dan V5 berada pada orde galat pembulatan mesin. Pada percepatan konstan RK4 memang eksak, sehingga V1 hanya membuktikan bahwa persamaan telah diimplementasikan benar. Kemampuan numerik sebenarnya ditunjukkan V3 (ada hambatan udara) dan V6.
+\item V5b tidak sepenuhnya independen karena simulator memakai kriteria gesek yang sama pada $t=0$. Pembanding independennya adalah rumus literatur $\mu_s\ge\tfrac27\tan\theta$ untuk bola [5] dan formulasi tanpa kendala pada V6.
+\item Orde RK4 terukur 3,5 (bukan 4,0) karena rentang $\Delta t$ yang diuji belum asimtotik; kecenderungannya menuju 4.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\linewidth]{fig7_konvergensi.png}\hfill
+\includegraphics[width=0.48\linewidth]{fig8_energi.png}
+\caption{Kiri: uji konvergensi terhadap $\Delta t$. Kanan: residu neraca energi.}\label{fig:ver}
+\end{figure}
+
+\textbf{Batas validasi.} Model tervalidasi terhadap solusi analitik dan formulasi independen, \textbf{belum tervalidasi terhadap data eksperimen}. Klaim ``sesuai kenyataan'' baru boleh dibuat setelah kelompok mengukur $\tL$ dan $\thc$ di laboratorium dan membandingkannya dengan Bagian~\ref{sec:eksp} (ketidakpastian pengukuran dibahas pada Bagian~\ref{sec:instr}). Cross [1] melaporkan hal serupa secara eksperimental dan dapat dijadikan acuan.
+
+%=====================================================================
+\section{Eksperimen Numerik dan Analisis}\label{sec:eksp}
+Tiga parameter divariasikan secara terkontrol (satu per satu, lainnya tetap): sudut $\theta$ (5 nilai) $\times$ bentuk $k$ (4 nilai), $\mu_s$ (5 nilai), serta $M$ dan $R$ ($3\times3$ nilai) sebagai uji kebebasan. Data: \texttt{output/data/E1}--\texttt{E4}.
+
+\subsection{Variasi sudut dan bentuk ($\mu_s=0{,}30$, $\mu_k=0{,}27$)}
+Waktu tempuh $\tL$ untuk $L=1$~m (Gambar~\ref{fig:lintasan}--\ref{fig:waktu}):
+\begin{center}\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+$\theta$ & Gelang ($k$=1, $\thc$=31,0$^\circ$) & Kulit bola ($k$=2/3, 36,9$^\circ$) & Silinder ($k$=1/2, 42,0$^\circ$) & Bola ($k$=2/5, 46,4$^\circ$)\\\midrule
+$10^\circ$ & 1,533 s & 1,400 s & 1,328 s & 1,283 s\\
+$20^\circ$ & 1,093 s & 0,997 s & 0,946 s & 0,914 s\\
+$30^\circ$ & 0,904 s & 0,825 s & 0,783 s & 0,756 s\\
+$40^\circ$ & 0,685 s (selip) & 0,685 s (selip) & 0,690 s & 0,667 s\\
+$50^\circ$ & 0,587 s (selip) & 0,587 s (selip) & 0,587 s (selip) & 0,587 s (selip)\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{fig1_lintasan.png}
+\caption{Kecepatan pusat massa $v$ dan $R\omega$ pada $\theta=20^\circ$ (menggelinding, kurva berimpit) dan $\theta=50^\circ$ (selip, kurva berpisah).}\label{fig:lintasan}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\linewidth]{fig2_percepatan_vs_sudut.png}\hfill
+\includegraphics[width=0.48\linewidth]{fig3_waktu_vs_sudut_bentuk.png}
+\caption{Kiri: percepatan translasi dan $R\alpha$ terhadap sudut (silinder pejal), simulasi vs analitik. Kanan: waktu tempuh terhadap sudut untuk empat bentuk.}\label{fig:waktu}
+\end{figure}
+
+Analisis fisis:
+\begin{itemize}[nosep]
+\item Selama menggelinding, $\tL\propto\sqrt{(1+k)/\sin\theta}$. Benda dengan inersia lebih kecil (bola) tiba lebih dulu karena fraksi energi yang masuk ke rotasi, $k/(1+k)$, lebih kecil.
+\item Setelah $\theta>\thc$ percepatan translasi melonjak (silinder: dari 4,19~m/s$^2$ pada $40^\circ$ menjadi 5,79~m/s$^2$ pada $50^\circ$) sementara $R\alpha$ turun menjadi 3,40~m/s$^2$. Rasio selip akhir 41\,\% dan 9,4\,\% energi potensial terdisipasi.
+\item Pada rezim selip $a=g(\sin\theta-\mu_k\cos\theta)$ tidak bergantung pada $k$, sehingga semua bentuk yang selip pada sudut yang sama tiba bersamaan (0,6846~s pada $40^\circ$ untuk gelang dan kulit bola; 0,5872~s pada $50^\circ$ untuk semua bentuk). Urutan tiba karena beda inersia hanya berlaku pada rezim menggelinding.
+\end{itemize}
+
+\subsection{Bentuk pada $\theta=20^\circ$ (kontrol: $M$, $R$, $\mu$, $\theta$ sama)}
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule Bentuk & $k$ & $\tL$ simulasi & $\tL$ analitik (tanpa udara) & $\mu_s$ minimum & Gaya gesek $f$\\\midrule
+Bola pejal & 0,400 & 0,9143 s & 0,9137 s & 0,104 & 0,508 N\\
+Silinder pejal & 0,500 & 0,9463 s & 0,9457 s & 0,121 & 0,593 N\\
+Kulit bola tipis & 0,667 & 0,9975 s & 0,9969 s & 0,146 & 0,711 N\\
+Gelang tipis & 1,000 & 1,0926 s & 1,0921 s & 0,182 & 0,889 N\\\bottomrule
+\end{tabular}
+\end{center}
+Rasio $\tL$ gelang/bola = 1,195, sama dengan $\sqrt{2/1{,}4}=1{,}195$. Benda yang lebih lambat juga menuntut gesekan lebih besar agar tidak selip. Rekomendasi terukur: pada $\theta=20^\circ$ dengan $\mu_s\approx0{,}30$, semua bentuk aman dari selip ($\mu_s$ minimum $\le0{,}182$).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\linewidth]{fig4_bentuk.png}
+\caption{Waktu tempuh menurut bentuk pada $\theta=20^\circ$ beserta $\mu_{\min}$.}
+\end{figure}
+
+\subsection{Variasi $\mu_s$ pada $\theta=30^\circ$ (silinder pejal, $\mu_k=0{,}9\mu_s$; $\mu_{\min}=0{,}1925$)}
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule $\mu_s$ & $\tL$ & Jarak selip & Energi terdisipasi\\\midrule
+0,10 & 0,696 s & 0,630 m & 9,8\,\%\\
+0,15 & 0,730 s & 0,388 m & 9,1\,\%\\
+0,19 & 0,762 s & 0,157 m & 4,6\,\%\\
+0,20 & 0,783 s & 0 & 0\\
+0,30 & 0,783 s & 0 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+Peralihan terjadi tajam di $\mu_s=0{,}1925$: nilai 0,19 masih selip (0,157~m) sedangkan 0,20 sudah menggelinding. Di atas ambang, $\tL$ tidak berubah lagi terhadap $\mu_s$ (plateau), sebab $f$ ditentukan oleh dinamika, bukan oleh batas gesekan. Benda yang selip justru lebih cepat tiba (0,696~s dibanding 0,783~s) karena sebagian energi tidak dialihkan ke rotasi, tetapi 9,8\,\% energi hilang sebagai panas.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{fig5_mu.png}
+\caption{Pengaruh $\mu_s$ pada waktu tempuh, jarak selip, dan disipasi energi ($\theta=30^\circ$).}
+\end{figure}
+
+\subsection{Kebebasan terhadap $M$ dan $R$}
+Pada $M\in\{0{,}2;0{,}5;1{,}0\}$~kg dan $R\in\{15;25;40\}$~mm, $\tL$ berada pada 0,9459--0,9483~s (selisih 0,25\,\%), yang seluruhnya berasal dari hambatan udara. Tanpa udara $\tL$ identik (diuji pada \texttt{test\_rotasi.py}), sesuai prediksi $a=g\sin\theta/(1+k)$.
+
+%=====================================================================
+\section{Kaitan Instrumentasi}\label{sec:instr}
+\subsection{Rantai ukur}
+\begin{itemize}[nosep]
+\item Sudut putar $\varphi(t)\to$ rotary encoder inkremental 1000~P/R, kuadratur $\times4\to$ cacah $\to$ cuplik $f_s=1$~kHz $\to$ penyesuaian kuadrat $\to\alpha\to a=R\alpha$ [m/s$^2$].
+\item Posisi $x(t)\to$ sensor jarak (resolusi 0,1~mm) $\to$ cuplik 1~kHz $\to$ penyesuaian kuadrat $\to a_{\text{lin}}$.
+\item Rasio selip $s=1-R\alpha/a_{\text{lin}}$. Sudut $\theta$ diukur inklinometer; $R$ diukur kaliper.
+\end{itemize}
+Sensor sesuai besaran: encoder mengukur sudut putar (rad), sensor jarak mengukur translasi (m). Dua sensor diperlukan karena hanya selisih keduanya yang menyingkap selip.
+
+\subsection{Resolusi dan batas}
+\begin{center}\small
+\begin{tabular}{lc}
+\toprule \textbf{Besaran} & \textbf{Nilai}\\\midrule
+Cacah per putaran & 4000\\
+Resolusi sudut & $1{,}571\times10^{-3}$ rad $=0{,}09^\circ$\\
+Resolusi linier ekuivalen ($R\Delta\varphi$) & 39,3 $\mu$m\\
+$\omega$ maksimum (baseline $\theta=20^\circ$) & 84,4 rad/s (13,4 putaran/s)\\
+Frekuensi pulsa fasa-A maksimum & 13,4 kHz ($\approx13\,\%$ dari batas 100 kHz, asumsi)\\
+Cacah per cuplikan 1 ms & $\approx54$ (kuantisasi tidak membatasi)\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Ketidakpastian percepatan (Monte Carlo $n=500$ dan penjumlahan GUM)}
+Galat relatif $a$ terukur terhadap prediksi model: bias $-0{,}23\,\%$, simpangan baku 0,51\,\%. Penjumlahan GUM menghasilkan 0,49\,\% dengan komponen $u(R)/R=0{,}12\,\%$ dan $\cot\theta\cdot u(\theta)=0{,}48\,\%$. \textbf{Sumber dominan adalah ketelitian sudut (inklinometer $0{,}1^\circ$)}, bukan encoder. Bias kecil terutama berasal dari hambatan udara yang tidak dimodelkan.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\linewidth]{fig9_encoder_mc.png}\hfill
+\includegraphics[width=0.48\linewidth]{fig10_deteksi_selip.png}
+\caption{Kiri: sebaran galat percepatan dari rantai ukur encoder (Monte Carlo vs normal GUM). Kanan: rasio selip terukur vs sudut beserta ambang deteksi $3\sigma$.}
+\end{figure}
+
+\subsection{Deteksi selip}
+Simpangan baku rasio selip pada rezim menggelinding sekitar 0,12\,\% (dominan dari $u(R)$), sehingga ambang deteksi $3\sigma\approx0{,}37\,\%$. Pada $\theta=50^\circ$ rasio selip terukur 41,2\,\% (nilai sejati 41,2\,\%), jelas terdeteksi.
+
+Batas penerapan: (a) hasil Monte Carlo tidak mencakup galat skala sensor jarak, ketidakbulatan benda, dan jari-jari efektif kontak, sehingga ambang praktis lebih realistis sekitar 1\,\%; (b) ketidakpastian $\mu_s$ sangat memengaruhi sudut kritis: $u(\mu_s)=0{,}02$ memberi $\thc$ $40{,}0^\circ$--$43{,}8^\circ$, dan $u(\mu_s)=0{,}05$ memberi $36{,}9^\circ$--$46{,}4^\circ$ (silinder, $\mu_s=0{,}30$). Menentukan $\thc$ dari pengamatan selip hanya setajam ketelitian $\mu_s$.
+
+%=====================================================================
+\section{Kesimpulan dan Rekomendasi}
+\begin{enumerate}[nosep]
+\item Menggelinding tanpa slip hanya terjadi bila $\mu_s\ge\frac{k}{1+k}\tan\theta$. Untuk $\mu_s=0{,}30$: $\thc=31{,}0^\circ$ (gelang), $36{,}9^\circ$ (kulit bola), $42{,}0^\circ$ (silinder), $46{,}4^\circ$ (bola).
+\item Selama menggelinding, urutan tiba ditentukan $k$ (bola, silinder, kulit bola, gelang) dan tidak bergantung pada $M$ maupun $R$. Setelah selip, urutan hilang karena $a=g(\sin\theta-\mu_k\cos\theta)$ tidak bergantung pada $k$.
+\item Selip mendisipasi 5--17\,\% energi potensial pada kasus yang diuji dan memberi percepatan translasi yang menyesatkan jika dipakai pada rumus menggelinding.
+\item Rekomendasi praktikum: gunakan $\theta=20^\circ$--$25^\circ$ (di bawah $0{,}8\,\thc$ gelang tipis, bentuk yang paling kritis), pasang dua sensor (encoder + jarak) dan periksa $s<1\,\%$ sebelum memakai $a=g\sin\theta/(1+k)$. Prioritaskan inklinometer yang lebih baik (komponen ketidakpastian terbesar).
+\item Langkah lanjut: ukur $\mu_s$, $\mu_k$, dan $\tL$ di laboratorium, lalu bandingkan dengan Bagian~\ref{sec:eksp} untuk validasi eksperimental.
+\end{enumerate}
+
+%=====================================================================
+\section{Penguasaan dan Kontribusi Individu}\label{sec:indiv}
+Usulan pembagian kerja (sesuaikan dengan kontribusi sebenarnya dan dokumentasikan di riwayat commit atau catatan kerja):
+\begin{center}\small
+\begin{tabular}{P{5.6cm}P{9cm}}
+\toprule \textbf{Anggota} & \textbf{Fokus utama}\\\midrule
+Adzikra Maulana Fabiano Ramadhan (2042251069) & Penurunan model, diagram benda bebas, eksperimen numerik dan analisis (Bagian 2, 5)\\
+Rafli Hilmi Effendy (2042251103) & Program, verifikasi, rantai ukur dan sensor (Bagian 3, 4, 6)\\\bottomrule
+\end{tabular}
+\end{center}
+Setiap anggota harus mampu menjawab dan mendemonstrasikan hal berikut:
+\begin{itemize}[nosep]
+\item Menurunkan $a=g\sin\theta/(1+k)$ dan syarat $\mu_s$ minimum dari persamaan torsi dan Newton.
+\item Mengubah \texttt{config.json} (misalnya $\theta=35^\circ$, $k=1$) lalu menjelaskan hasilnya, termasuk mengapa $\theta=35^\circ$ selip untuk gelang tetapi tidak untuk silinder.
+\item Menjelaskan fungsi \texttt{simulasi()}: pemilihan mode, deteksi kejadian, dan alasan neraca energi dijadikan uji.
+\item Menjelaskan mengapa percepatan selip tidak bergantung $k$, dan mengapa ketidakpastian sudut mendominasi galat $a$.
+\end{itemize}
+
+%=====================================================================
+\section{Pemetaan ke Rubrik (Lampiran D.4 modul, rancangan [R])}
+\begin{center}\small
+\begin{tabular}{P{4.2cm}cP{8.4cm}}
+\toprule \textbf{Kriteria} & \textbf{Bobot} & \textbf{Bukti dalam paket tugas}\\\midrule
+A Rumusan kasus dan sumber & 10 & Bagian 1 (kasus, 3 pertanyaan terukur, 3 artikel jurnal, tabel asal parameter)\\
+B Model fisika dan penurunan & 25 & Bagian 2, diagram benda bebas, satuan dan domain keberlakuan\\
+C Python dan keterulangan & 20 & Bagian 3, \texttt{README.md}, \texttt{config.json}, \texttt{run\_all.py}, uji pytest\\
+D Verifikasi dan batas validasi & 15 & Bagian 4 (V1--V6, konvergensi, energi, pembanding independen, batas validasi)\\
+E Eksperimen numerik & 15 & Bagian 5 (3 parameter, masing-masing $\ge3$ nilai, 9 grafik)\\
+F Kaitan instrumentasi & 5 & Bagian 6 (rantai ukur, resolusi, bias, batas penerapan)\\
+G Laporan dan komunikasi & 5 & Dokumen ini, grafik berlabel dan bersatuan, sitasi, paket berkas lengkap\\
+H Penguasaan individu & 5 & Bagian 8 (dibuktikan saat tanya jawab)\\\bottomrule
+\end{tabular}
+\end{center}
+Tingkat 0--4 pada tiap kriteria ditetapkan oleh penilai, bukan oleh dokumen ini.
+
+%=====================================================================
+\section*{Daftar Pustaka}
+\begin{description}[leftmargin=1.2cm,style=nextline,font=\normalfont]
+\item[{[M]}] A. Radhy, \emph{Modul Fisika Terapan Part 1: Dinamika Rotasi}, Departemen Teknik Instrumentasi, Fakultas Vokasi ITS, Edisi 1.0, 2026 (\S1.2--1.9, \S1.11, Lampiran C dan D.4).
+\item[{[1]}] R. Cross, ``Acceleration of a ball down an inclined plane,'' \emph{Physics Education}, vol.~56, 035017, 2021.
+\item[{[2]}] C. E. Mungan, ``Comment on `Acceleration of a ball down an inclined plane','' \emph{Physics Education}, vol.~56, 048001, 2021.
+\item[{[3]}] C. E. Mungan, ``Rolling a barrel up a ramp,'' \emph{European Journal of Physics}, vol.~46, 055008, 2025. doi:10.1088/1361-6404/ae0218.
+\item[{[4]}] ``Slipping and Rolling on an Inclined Plane,'' arXiv:1106.2247 (pracetak; periksa penulis dan status terbit sebelum disitasi).
+\item[{[5]}] M. A. Gottlieb, ``Roll without slipping'' (solusi), \emph{The Feynman Lectures on Physics}, Caltech. \url{https://www.feynmanlectures.caltech.edu/info/solutions/roll_without_slipping_sol_1.pdf}
+\end{description}
+
+\end{document}

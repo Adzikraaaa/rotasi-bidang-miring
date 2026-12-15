@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+# berkas bantu LaTeX
+laporan/*.aux
+laporan/*.log
+laporan/*.out
+laporan/*.fls
+laporan/*.fdb_latexmk
+laporan/*.synctex.gz

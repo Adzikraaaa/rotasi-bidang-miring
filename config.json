@@ -1,0 +1,34 @@
+{
+  "benda": {"nama": "Silinder pejal aluminium", "rho_kg_m3": 2700, "R_m": 0.025, "panjang_m": 0.10, "k": 0.5},
+  "bidang": {"theta_deg": 20.0, "L_m": 1.0, "mu_s": 0.30, "mu_k": 0.27},
+  "udara": {"rho_kg_m3": 1.2, "Cd": 1.0},
+  "numerik": {"dt_s": 0.001, "metode": "rk4"},
+  "eksperimen": {
+    "sudut_deg": [10, 20, 30, 40, 50],
+    "bentuk": {"gelang_tipis": 1.0, "silinder_pejal": 0.5, "bola_pejal": 0.4, "kulit_bola_tipis": 0.6667},
+    "sudut_bentuk_deg": 20.0,
+    "mu_s": [0.10, 0.15, 0.19, 0.20, 0.30],
+    "rasio_mu_k_terhadap_mu_s": 0.9,
+    "sudut_mu_deg": 30.0,
+    "M_kg": [0.2, 0.5, 1.0],
+    "R_m": [0.015, 0.025, 0.040]
+  },
+  "sensor": {
+    "encoder_ppr": 1000, "encoder_kali": 4, "encoder_f_maks_Hz": 100000,
+    "fs_Hz": 1000,
+    "resolusi_jarak_m": 0.0001, "sigma_jarak_m": 0.0001,
+    "u_R_m": 0.00003, "u_theta_deg": 0.1
+  },
+  "sumber_parameter": {
+    "g": "9,80665 m/s^2 - gravitasi standar (CGPM 1901); konstanta, bukan hasil ukur",
+    "k (faktor bentuk)": "Momen inersia benda homogen: gelang 1, silinder pejal 1/2, bola pejal 2/5, kulit bola 2/3. [M] Modul Radhy sec. 1.4-1.8 (cek nomor halaman cetak); dirumuskan juga pada Cross (2021) dan Gottlieb",
+    "rho aluminium 2700 kg/m^3": "Nilai handbook umum untuk Al; GANTI dengan hasil timbang/ukur benda sebenarnya bila ada",
+    "R = 25 mm, panjang = 100 mm": "ASUMSI desain benda uji (silinder standar praktikum); ganti dengan hasil ukur kaliper",
+    "mu_s = 0,30; mu_k = 0,27": "ASUMSI orde besar untuk logam-kayu/akrilik; Cross (2021) mengukur mu secara independen dari percepatan. WAJIB diukur ulang (mis. sudut slip pada bidang miring)",
+    "Cd = 1,0": "Orde besar silinder dalam aliran tegak lurus sumbu pada Re ~ 10^3-10^4; pengaruhnya <1% sehingga tidak peka",
+    "rho udara = 1,2 kg/m^3": "Udara pada ~20 C, 1 atm",
+    "encoder 1000 P/R, kuadratur x4": "Contoh encoder inkremental kelas umum (mis. Omron E6B2-CWZ6C 1000 P/R); VERIFIKASI pada datasheet yang dipakai, termasuk frekuensi respons maksimum",
+    "sensor jarak 0,1 mm": "ASUMSI untuk sensor jarak laser/ultrasonik kelas laboratorium; sesuaikan dengan datasheet",
+    "u(R) = 0,03 mm; u(theta) = 0,1 derajat": "ASUMSI: kaliper digital resolusi 0,01 mm dan inklinometer digital resolusi 0,1 derajat"
+  }
+}
